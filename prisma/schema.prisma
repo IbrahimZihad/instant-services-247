@@ -1,0 +1,104 @@
+// Prisma schema for Instant Services 247.
+// MySQL 8.x. All application access goes through Prisma's parameterised queries.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ServiceCategory {
+  emergency
+  standard
+}
+
+enum InquiryStatus {
+  new
+  contacted
+  scheduled
+  closed
+}
+
+enum AdminRole {
+  owner
+  admin
+}
+
+model AdminUser {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique @db.VarChar(190)
+  passwordHash   String    @db.VarChar(255)
+  name           String    @db.VarChar(120)
+  role           AdminRole @default(admin)
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@map("admin_users")
+}
+
+model Service {
+  id              Int             @id @default(autoincrement())
+  slug            String          @unique @db.VarChar(160)
+  title           String          @db.VarChar(160)
+  category        ServiceCategory
+  shortSummary    String          @db.VarChar(400)
+  description     String          @db.Text
+  metaTitle       String          @db.VarChar(120)
+  metaDescription String          @db.VarChar(200)
+  imageUrl        String          @db.VarChar(255)
+  isActive        Boolean         @default(true)
+  sortOrder       Int             @default(0)
+  updatedAt       DateTime        @updatedAt
+
+  @@index([category, isActive])
+  @@map("services")
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  authorName String   @db.VarChar(80)
+  rating     Int
+  comment    String   @db.Text
+  source     String   @default("website") @db.VarChar(40)
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([isApproved, createdAt])
+  @@map("reviews")
+}
+
+model Inquiry {
+  id                Int           @id @default(autoincrement())
+  name              String        @db.VarChar(120)
+  phone             String        @db.VarChar(40)
+  email             String?       @db.VarChar(190)
+  postcodeOrArea    String        @db.VarChar(80)
+  serviceSlug       String?       @db.VarChar(160)
+  message           String        @db.Text
+  status            InquiryStatus @default(new)
+  adminNotes        String?       @db.Text
+  privacyAcceptedAt DateTime
+  createdAt         DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("inquiries")
+}
+
+model SiteSettings {
+  id               Int      @id @default(1)
+  brandName        String   @db.VarChar(120)
+  legalName        String   @db.VarChar(160)
+  phonePrimary     String   @db.VarChar(40)
+  phoneSecondary   String?  @db.VarChar(40)
+  whatsappNumber   String   @db.VarChar(40)
+  email            String   @db.VarChar(190)
+  addressLine      String   @db.VarChar(255)
+  serviceAreasJson Json
+  updatedAt        DateTime @updatedAt
+
+  @@map("site_settings")
+}
