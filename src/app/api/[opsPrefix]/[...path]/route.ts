@@ -58,7 +58,9 @@ async function guard(request: NextRequest, context: RouteContext) {
   if (!session) {
     return { response: json({ ok: false, error: "Unauthorised." }, 401) };
   }
-  if (!verifyOrigin(request)) {
+  // Browsers normally omit Origin on same-origin GET requests. Only require it
+  // for state-changing methods, where CSRF protection matters.
+  if (request.method !== "GET" && !verifyOrigin(request)) {
     return { response: json({ ok: false, error: "Invalid origin." }, 403) };
   }
   if (request.method !== "GET" && !verifyCsrf(request)) {
