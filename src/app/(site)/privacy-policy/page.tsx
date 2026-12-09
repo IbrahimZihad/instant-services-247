@@ -346,8 +346,8 @@ export default async function PrivacyPolicyPage() {
                 <tr>
                   <td>Rate-limiting hashes</td>
                   <td>
-                    Held in server memory for a maximum of 24 hours and never
-                    written to the customer database.
+                    Held in server memory only for the active rate-limit window
+                    (up to one hour) and never written to the customer database.
                   </td>
                 </tr>
                 <tr>

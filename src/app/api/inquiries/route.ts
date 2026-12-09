@@ -63,7 +63,11 @@ export async function POST(request: NextRequest) {
 
   let raw: unknown;
   try {
-    raw = await request.json();
+    const text = await request.text();
+    if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
+      return noStore({ ok: false, error: "Request is too large." }, 413);
+    }
+    raw = JSON.parse(text);
   } catch {
     return noStore({ ok: false, error: "Invalid request body." }, 400);
   }

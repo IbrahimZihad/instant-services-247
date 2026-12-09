@@ -86,7 +86,11 @@ export async function loginAction(
 
     if (!user || !passwordValid) {
       if (user) {
-        const failedAttempts = user.failedAttempts + 1;
+        // An expired lock starts a fresh failure window rather than locking the
+        // account again on the very next mistake.
+        const lockExpired =
+          user.lockedUntil !== null && user.lockedUntil.getTime() <= Date.now();
+        const failedAttempts = (lockExpired ? 0 : user.failedAttempts) + 1;
         await prisma.adminUser.update({
           where: { id: user.id },
           data: {
@@ -94,7 +98,7 @@ export async function loginAction(
             lockedUntil:
               failedAttempts >= MAX_FAILED_ATTEMPTS
                 ? new Date(Date.now() + LOCK_MINUTES * 60 * 1000)
-                : user.lockedUntil,
+                : null,
           },
         });
       }

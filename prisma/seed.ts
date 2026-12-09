@@ -24,7 +24,7 @@ async function seedAdmin() {
   const passwordHash = hashPassword(password);
   const admin = await prisma.adminUser.upsert({
     where: { email },
-    update: { name },
+    update: { name, passwordHash, role: "owner" },
     create: {
       email,
       name,

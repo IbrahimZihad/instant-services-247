@@ -194,6 +194,24 @@ export default async function ContactPage({
                 attendance across London.
               </p>
             </div>
+
+            <div className="rounded-3xl border border-brand-900/10 bg-brand-50 p-5 shadow-card sm:p-6">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-brand-800">
+                Electrician prices
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-soft">
+                Pre-booked electrician from{" "}
+                <strong className="text-ink">£65 per hour</strong> and emergency
+                call-outs from <strong className="text-ink">£95</strong>. Weekend
+                and night rates are shown in our full price list.
+              </p>
+              <Link
+                href="/services#prices"
+                className="link-underline mt-3 inline-flex text-xs font-bold text-brand-700"
+              >
+                View the full price list
+              </Link>
+            </div>
           </div>
 
           <InquiryForm

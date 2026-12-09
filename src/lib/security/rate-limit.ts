@@ -11,6 +11,8 @@ type Entry = { count: number; resetAt: number };
 
 const buckets = new Map<string, Entry>();
 const MAX_BUCKETS = 10_000;
+const SWEEP_INTERVAL_MS = 10 * 60 * 1000;
+let lastSweep = 0;
 
 export type RateLimitResult = {
   ok: boolean;
@@ -25,10 +27,11 @@ export function consume(
   windowMs: number,
   now = Date.now(),
 ): RateLimitResult {
-  if (buckets.size > MAX_BUCKETS) {
+  if (now - lastSweep > SWEEP_INTERVAL_MS || buckets.size > MAX_BUCKETS) {
     for (const [bucketKey, entry] of buckets) {
       if (entry.resetAt <= now) buckets.delete(bucketKey);
     }
+    lastSweep = now;
     if (buckets.size > MAX_BUCKETS) {
       // Fail closed rather than grow without bound.
       buckets.clear();

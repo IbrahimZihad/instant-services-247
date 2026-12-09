@@ -109,10 +109,21 @@ export async function middleware(request: NextRequest) {
   }
 
   // /admin is intentionally invisible: authenticated operators go to the
-  // dashboard, everyone else is sent to the configured sign-in route.
+  // dashboard, while unauthenticated visitors get a plain 404. Redirecting them
+  // to the configured sign-in path would reveal the hidden entry point.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    if (!session) {
+      const response = new NextResponse("Not found", { status: 404 });
+      applySecurityHeaders(response, contentSecurityPolicy(createNonce()));
+      response.headers.set(
+        "X-Robots-Tag",
+        "noindex, nofollow, noarchive, nosnippet",
+      );
+      response.headers.set("Cache-Control", "no-store, max-age=0");
+      return response;
+    }
     const url = request.nextUrl.clone();
-    url.pathname = session ? ADMIN_DASHBOARD_PATH : loginPath;
+    url.pathname = ADMIN_DASHBOARD_PATH;
     url.search = "";
     const redirect = NextResponse.redirect(url, 307);
     applySecurityHeaders(redirect, contentSecurityPolicy(createNonce()));

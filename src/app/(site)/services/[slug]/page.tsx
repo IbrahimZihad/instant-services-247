@@ -275,6 +275,24 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 book.
               </p>
             </div>
+
+            <Link
+              href="/services#prices"
+              className="group block rounded-3xl border border-brand-900/10 bg-brand-50 p-5 shadow-card transition hover:border-brand-300"
+            >
+              <h2 className="text-sm font-bold uppercase tracking-wide text-brand-800">
+                Electrician prices
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-soft">
+                Pre-booked work from{" "}
+                <strong className="text-ink">£65 per hour</strong> and emergency
+                call-outs from <strong className="text-ink">£95</strong>.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700">
+                View the full price list
+                <ArrowRightIcon className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </span>
+            </Link>
           </aside>
         </div>
       </section>

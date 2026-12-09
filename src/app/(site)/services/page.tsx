@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 import { getActiveServices, getReviewStats, getSiteSettings } from "@/lib/content";
+import { PriceList } from "@/components/site/price-list";
 import { QuoteSection } from "@/components/site/quote-section";
 import { ReviewsSection } from "@/components/site/reviews-section";
 import { ServiceCard } from "@/components/site/service-card";
@@ -257,6 +258,37 @@ export default async function ServicesPage() {
               EICR service details
             </Link>
           </div>
+        </div>
+      </section>
+
+      <section className="section border-y border-brand-900/10 bg-white" id="prices">
+        <div className="container-shell grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
+          <div>
+            <SectionHeading
+              eyebrow="Pricing"
+              title="Electrician rates in London"
+              description="Pre-booked, emergency, weekend and out-of-hours rates for domestic and commercial electrical work. We confirm the price for your job before starting."
+            />
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href={telHref(settings.phonePrimary)} className="btn-primary">
+                <PhoneIcon className="h-4 w-4" />
+                Call {settings.phonePrimary}
+              </a>
+              <a
+                href={whatsappHref(
+                  WHATSAPP_MESSAGES.quote,
+                  settings.whatsappNumber,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline"
+              >
+                <WhatsAppIcon className="h-4 w-4 text-brand-600" />
+                Get a WhatsApp quote
+              </a>
+            </div>
+          </div>
+          <PriceList />
         </div>
       </section>
 

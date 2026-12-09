@@ -8,6 +8,7 @@ import {
   getSiteSettings,
   reviewsWord,
 } from "@/lib/content";
+import { PriceList } from "@/components/site/price-list";
 import { QuoteSection } from "@/components/site/quote-section";
 import { ReviewsSection } from "@/components/site/reviews-section";
 import { ServiceCard } from "@/components/site/service-card";
@@ -57,7 +58,7 @@ const FAQS = [
   {
     question: "Do you charge more at night or at weekends?",
     answer:
-      "We explain the price before any work begins, including out-of-hours call-outs. There are no hidden extras added after the job. If a repair needs parts, we confirm the cost with you first.",
+      "Yes. Weekend, night and emergency rates are higher than pre-booked daytime work, and our current prices are listed on this page. We confirm the exact rate before any work begins, with no hidden extras added afterwards. If a repair needs parts, we confirm the cost with you first.",
   },
   {
     question: "Which areas of London do you cover?",
@@ -486,6 +487,35 @@ export default async function HomePage() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section className="section border-y border-brand-900/10 bg-white" id="prices">
+        <div className="container-shell grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
+          <div className="lg:sticky lg:top-28">
+            <SectionHeading
+              eyebrow="Our prices"
+              title="Clear rates before we start"
+              description="No call-out surprises. These are our current electrician rates, including emergency, weekend and out-of-hours work. We confirm the total for your job before any repair begins."
+            />
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href={phoneHref} className="btn-primary">
+                <PhoneIcon className="h-4 w-4" />
+                Call for a price
+              </a>
+              <a
+                href={emergencyWhatsApp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline"
+              >
+                <WhatsAppIcon className="h-4 w-4 text-brand-600" />
+                Ask on WhatsApp
+              </a>
+            </div>
+          </div>
+          <PriceList />
         </div>
       </section>
 

@@ -68,9 +68,21 @@ async function guard(request: NextRequest, context: RouteContext) {
 }
 
 async function readJson(request: NextRequest): Promise<unknown> {
-  const length = Number(request.headers.get("content-length") || 0);
-  if (length > 256 * 1024) throw new Error("too_large");
-  return request.json();
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(declared) && declared > 256 * 1024) {
+    throw new Error("too_large");
+  }
+  // A chunked request can omit Content-Length, so enforce the limit on the
+  // bytes we actually received rather than trusting the header alone.
+  const text = await request.text();
+  if (Buffer.byteLength(text, "utf8") > 256 * 1024) {
+    throw new Error("too_large");
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("invalid_json");
+  }
 }
 
 /* ------------------------------- inquiries ------------------------------- */
@@ -343,6 +355,9 @@ async function handle(request: NextRequest, context: RouteContext) {
   } catch (error) {
     if (error instanceof Error && error.message === "too_large") {
       return json({ ok: false, error: "Request is too large." }, 413);
+    }
+    if (error instanceof Error && error.message === "invalid_json") {
+      return json({ ok: false, error: "Invalid request body." }, 400);
     }
     return json({ ok: false, error: "The request could not be completed." }, 500);
   }
