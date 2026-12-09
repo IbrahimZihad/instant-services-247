@@ -36,7 +36,7 @@ export function PriceList() {
               {item.was ? (
                 <s
                   className="text-xs font-semibold text-ink-muted decoration-ink-muted/70"
-                  aria-label={`Was ${item.was}`}
+                  aria-label={`Was £${item.was}`}
                 >
                   was {item.was}
                 </s>
