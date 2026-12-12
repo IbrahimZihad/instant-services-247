@@ -164,6 +164,7 @@ The migration is in `prisma/migrations/20261210000000_init/migration.sql`. Persi
 | `npm run lint` | Run Next.js linting |
 | `npm run typecheck` | Run `tsc --noEmit` |
 | `npm run db:generate` | Generate the Prisma client |
+| `npm run postinstall` | Regenerate Prisma Client after install (runs automatically with `npm ci`) |
 | `npm run db:push` | Push the Prisma schema to a development database |
 | `npm run db:migrate` | Create/apply a development migration |
 | `npm run db:deploy` | Apply committed migrations (production) |
@@ -320,30 +321,40 @@ curl http://localhost:3000/sitemap.xml
 
 The default configuration needs **no database service**, so it can run on a free Node host. The trade-off is that all writes are ephemeral.
 
-### Free demo deployment (ephemeral database)
+### Render (free demo, ephemeral database)
 
-1. Push the repository to your Git host and import it into a Node host (Vercel, Render, Railway, Fly.io or similar).
-2. Set the production environment variables:
-   - `NEXT_PUBLIC_SITE_URL=https://instantservices247.co.uk`
-   - `SESSION_SECRET` and `FORM_TOKEN_SECRET` (independent, 48-byte random values)
-   - `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD`
-   - Leave `IS247_PERSISTENT_DB` unset or `false`.
-3. Install with `npm ci` and build with `npm run build`.
-4. Start with `npm run start`. The first request creates and seeds the temporary SQLite database automatically.
-5. Set `TRUST_PROXY=true` only if the proxy overwrites `X-Forwarded-For`; otherwise leave it `false`.
-6. Confirm `/admin` returns 404 when signed out, `robots.txt` does not reveal the login path, and security headers are present.
-7. Change the default admin password and consider a custom `ADMIN_LOGIN_PATH`.
+The repository includes `render.yaml`, a Render Blueprint that creates the web service with the correct build/start commands and environment variables.
+
+1. Push the repository to GitHub or GitLab.
+2. In Render, choose **New → Blueprint**, connect the repository and apply `render.yaml`.
+3. When prompted, enter a strong `ADMIN_PASSWORD` (12+ characters). Render generates `SESSION_SECRET` and `FORM_TOKEN_SECRET` automatically.
+4. Deploy. Render runs `npm ci --include=dev && npm run build`, starts with `npm start`, and health-checks `/`.
+5. The first request creates and seeds the temporary SQLite database. No migration or seed command is needed.
+6. Open `https://<your-service>.onrender.com/ops-portal/login` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. `/admin` still returns 404.
+7. Until the custom domain is attached, change `NEXT_PUBLIC_SITE_URL` to the `*.onrender.com` URL. When `instantservices247.co.uk` points at Render, set it back to `https://instantservices247.co.uk`.
+8. Render's free instances spin down after a period of inactivity. The first request afterwards is slower, and the ephemeral database is recreated, so inquiries and admin edits are lost.
+
+For a manual service instead of the Blueprint, use:
+
+- **Build command:** `npm ci --include=dev && npm run build`
+- **Start command:** `npm start`
+- **Health check path:** `/`
+- **Environment:** the variables listed in `.env.render.example`.
+
+`.env` is local-only and is not uploaded to Render. Use `.env.render.example` as the checklist for the Render dashboard; a local `.env.render` (gitignored) can hold the same values for copy/paste.
 
 > Free hosts often run several instances or recycle them. Each instance gets its own temporary database, so inquiries and admin edits may appear and then vanish. This is acceptable for a demo but **not** for live customer inquiries.
 
 ### Persistent deployment (real inquiries)
 
-To keep data, provide a durable `DATABASE_URL` (a hosted Postgres/MySQL database or a mounted volume for SQLite) and set `IS247_PERSISTENT_DB=true`, then run the migration and seed once:
+To keep data, mount a persistent disk (Render Disks require a paid instance) and point `DATABASE_URL` at a file on that disk, then set `IS247_PERSISTENT_DB=true` and run the migration and seed once:
 
 ```bash
 npm run db:deploy
 npm run db:seed
 ```
+
+The Prisma schema uses the SQLite provider. To use hosted Postgres or MySQL instead, change the datasource provider and regenerate the client before deploying.
 
 If you also deploy to a platform with ephemeral instances, replace the in-memory rate limiter with Redis or a database-backed limiter before relying on per-IP limits.
 
