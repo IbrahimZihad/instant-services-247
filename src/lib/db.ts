@@ -18,13 +18,37 @@ import { bootstrapDatabase } from "@/lib/db-bootstrap";
  */
 function configureDatabaseUrl() {
   if (process.env.IS247_PERSISTENT_DB === "true") return;
+
+  // Next.js can load this module more than once per process (separate route
+  // bundles). Reuse the first URL so every bundle talks to the same database.
+  const existing = process.env.IS247_EPHEMERAL_DB_URL;
+  if (existing) {
+    process.env.DATABASE_URL = existing;
+    return;
+  }
+
   const directory = path.join(os.tmpdir(), "instant-services-247");
   fs.mkdirSync(directory, { recursive: true });
+
+  // Remove stale databases left by earlier processes (not the current one).
+  try {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    for (const entry of fs.readdirSync(directory)) {
+      if (!/^demo-.*\.db(-journal)?$/.test(entry)) continue;
+      const file = path.join(directory, entry);
+      if (fs.statSync(file).mtimeMs < cutoff) fs.rmSync(file, { force: true });
+    }
+  } catch {
+    // Cleanup is best effort; never block startup.
+  }
+
   const file = path.join(
     directory,
     `demo-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.db`,
   );
-  process.env.DATABASE_URL = `file:${file.replace(/\\/g, "/")}`;
+  const url = `file:${file.replace(/\\/g, "/")}`;
+  process.env.IS247_EPHEMERAL_DB_URL = url;
+  process.env.DATABASE_URL = url;
 }
 
 configureDatabaseUrl();
@@ -42,9 +66,9 @@ const base =
     log: process.env.PRISMA_LOG === "1" ? ["warn", "error"] : [],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = base;
-}
+// Cache the client for the whole process. In production this also prevents
+// separate route bundles from opening different ephemeral database files.
+globalForPrisma.prisma = base;
 
 function ensureDatabase(): Promise<void> {
   if (!globalForPrisma.bootstrap) {
