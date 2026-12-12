@@ -9,6 +9,7 @@ import {
   reviewsWord,
 } from "@/lib/content";
 import { PriceList } from "@/components/site/price-list";
+import { HeroSlideshow } from "@/components/site/hero-slideshow";
 import { QuoteSection } from "@/components/site/quote-section";
 import { ReviewsSection } from "@/components/site/reviews-section";
 import { ServiceCard } from "@/components/site/service-card";
@@ -189,17 +190,7 @@ export default async function HomePage() {
           </div>
 
           <div className="relative">
-            <div className="overflow-hidden rounded-[2rem] border border-brand-900/10 bg-white p-3 shadow-lift">
-              <Image
-                src="/images/london-emergency-electricians-hero.png"
-                alt="Instant Services 247 electricians repairing electrics in London"
-                width={1172}
-                height={499}
-                priority
-                className="h-auto w-full rounded-[1.5rem] object-cover"
-                sizes="(max-width: 1024px) 100vw, 44vw"
-              />
-            </div>
+            <HeroSlideshow />
 
             <div className="absolute -bottom-5 left-4 flex items-center gap-3 rounded-2xl border border-brand-900/10 bg-white px-4 py-3 shadow-card sm:left-6">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 text-brand-700">

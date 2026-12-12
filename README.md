@@ -2,7 +2,9 @@
 
 Full-stack rebuild of [instantservices247.co.uk](https://instantservices247.co.uk/) for **Instant Services 247 LTD** — a 24/7 emergency and planned electrical service across London.
 
-The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and MySQL. It includes a hidden operations portal, UK GDPR controls, public inquiry/review forms, a managed service catalogue and SEO/NAP data driven from a single source of truth.
+The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and SQLite. It includes a hidden operations portal, UK GDPR controls, public inquiry/review forms, a managed service catalogue and SEO/NAP data driven from a single source of truth.
+
+The default build uses an **ephemeral demo database**: every server process starts with a fresh SQLite database that is created and seeded automatically. It needs no database account, server or payment method, which makes free deployment possible. Inquiries, reviews and admin edits reset when the process restarts.
 
 ---
 
@@ -13,11 +15,11 @@ The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and 
 | Framework | Next.js 15 App Router + React 19 |
 | Language | TypeScript |
 | Styling | Tailwind CSS 3 |
-| Database | MySQL 8 |
+| Database | SQLite (ephemeral demo database, auto-seeded) |
 | ORM | Prisma 6 |
 | Validation | Zod |
 | Auth | Custom scrypt + signed JWT session cookie (`jose`) |
-| Deployment | Any Node.js 20+ host with MySQL 8 (Vercel, VPS, managed Node) |
+| Deployment | Any Node.js 20+ host, including free tiers (Vercel, Render, Railway, Fly.io) |
 
 ---
 
@@ -31,6 +33,7 @@ The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and 
 - WhatsApp click-to-chat with pre-filled emergency/quote messages.
 - Inquiry form and moderated review submission form.
 - Current electrician price list on the homepage, services page and service detail sidebars, with a compact link from the contact page.
+- A hero image slideshow with five related photographs, captions, dots, previous/next controls and a pause button. It respects `prefers-reduced-motion`.
 - Mobile navigation, sticky call/WhatsApp actions and accessible keyboard navigation.
 - UK GDPR privacy notice covering controller identity, lawful bases, retention, transfers, rights and ICO complaints.
 
@@ -47,7 +50,7 @@ The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and 
 
 ### SEO and NAP
 
-- Centralised business information in `src/config/site.ts`, merged with the `site_settings` MySQL row.
+- Centralised business information in `src/config/site.ts`, merged with the `site_settings` database row.
 - Descriptive service slugs and permanent 301 redirects from `/service-1` … `/service-18`.
 - Self-referencing canonical URLs, Open Graph/Twitter metadata and keyword-rich titles/descriptions (titles under 60 characters, descriptions 145–155 characters).
 - Dynamic `sitemap.xml` from active database services and `robots.txt` that excludes admin and API paths.
@@ -60,8 +63,7 @@ The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and 
 
 - Node.js **20 or newer**
 - npm **10 or newer**
-- MySQL **8.0 or newer**
-- A local or hosted MySQL database
+- No database service, account or connection string
 
 ---
 
@@ -73,39 +75,7 @@ The site is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma and 
 npm install
 ```
 
-### 2. Create the MySQL database and application user
-
-Run as a MySQL administrator:
-
-```sql
-CREATE DATABASE instant_services_247
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-CREATE USER 'is247_user'@'127.0.0.1'
-  IDENTIFIED WITH caching_sha2_password BY 'replace-with-a-strong-database-password';
-
-GRANT ALL PRIVILEGES ON instant_services_247.* TO 'is247_user'@'127.0.0.1';
-FLUSH PRIVILEGES;
-```
-
-If you connect through `localhost` rather than `127.0.0.1`, create the matching account too:
-
-```sql
-CREATE USER 'is247_user'@'localhost'
-  IDENTIFIED WITH caching_sha2_password BY 'replace-with-a-strong-database-password';
-GRANT ALL PRIVILEGES ON instant_services_247.* TO 'is247_user'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-**MySQL auth note:** Prisma works with MySQL 8's default `caching_sha2_password`. If you see `Unknown authentication plugin: sha256_password`, the account was created with the legacy `sha256_password` plugin. Recreate or alter the application user with `caching_sha2_password`:
-
-```sql
-ALTER USER 'is247_user'@'127.0.0.1'
-  IDENTIFIED WITH caching_sha2_password BY 'replace-with-a-strong-database-password';
-```
-
-### 3. Create `.env`
+### 2. Create `.env`
 
 Copy the example file:
 
@@ -126,7 +96,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 Set at minimum:
 
 ```dotenv
-DATABASE_URL="mysql://is247_user:replace-with-a-strong-database-password@127.0.0.1:3306/instant_services_247"
+DATABASE_URL="file:./demo.db"
+IS247_PERSISTENT_DB="false"
 NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 
 SESSION_SECRET="<48-byte-random-value>"
@@ -143,46 +114,43 @@ ADMIN_PASSWORD="<at-least-12-characters; 20+ preferred>"
 
 `FORM_TOKEN_SECRET` signs anti-spam form timing tokens and hashes IPs for rate limiting. If it is omitted, the app falls back to `SESSION_SECRET`, but use a separate value in production.
 
-### 4. Create the schema and seed data
-
-For a fresh local database:
-
-```bash
-npm run setup
-```
-
-This runs `prisma generate`, `prisma db push` and the seed script. The seed:
-
-- Creates or updates the owner admin account from `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_PASSWORD`.
-- Upserts all services from `src/data/services.ts`.
-- Seeds reviews only when the `reviews` table is empty.
-- Seeds the `site_settings` row only if it does not already exist.
-
-For production, use the committed SQL migration instead of `db push`:
-
-```bash
-npm run db:generate
-npm run db:deploy
-npm run db:seed
-```
-
-The initial migration is in `prisma/migrations/20261209000000_init/migration.sql`.
-
-### 5. Run locally
+### 3. Run locally
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. The first database query creates a temporary SQLite file, creates the tables and seeds the admin account, the 18 services, the reviews and the business settings. No migration or seed command is needed.
 
 Operations sign-in:
 
 - Default URL: `http://localhost:3000/ops-portal/login`
-- Credentials: the `ADMIN_EMAIL` / `ADMIN_PASSWORD` values used when seeding.
-- Change the credentials before any public deployment.
+- Credentials: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`.
+- The account is recreated on every new server process, so a password change applies on restart.
 
-> `ADMIN_PASSWORD` must be at least 12 characters for seeding, and the login form accepts up to 200 characters. Use a password manager and a unique value.
+> `ADMIN_PASSWORD` must be at least 12 characters. The login form accepts up to 200 characters. Use a password manager and a unique value.
+
+### 4. Optional: a persistent local database
+
+For local development where admin edits and test inquiries should survive a restart:
+
+```bash
+# .env
+DATABASE_URL="file:./demo.db"
+IS247_PERSISTENT_DB="true"
+
+npm run setup        # generate + db push + seed
+npm run dev
+```
+
+To apply the committed SQLite migration instead of `db push`:
+
+```bash
+npm run db:deploy
+npm run db:seed
+```
+
+The migration is in `prisma/migrations/20261210000000_init/migration.sql`. Persistent mode is optional; deployed demo instances use the ephemeral database unless `IS247_PERSISTENT_DB=true` is set.
 
 ---
 
@@ -253,7 +221,7 @@ The API prefix is sanitised to lowercase letters, numbers and hyphens. The admin
 - **CSP:** per-request nonce, `strict-dynamic`, no inline scripts, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. `unsafe-eval` is development-only.
 - **Headers:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, HSTS and no-store/noindex headers on admin/API responses.
 - **Request size:** public forms and admin APIs enforce byte limits even when `Content-Length` is missing.
-- **Rate limiting:** inquiry (5 / 10 min / IP), review (3 / hour / IP), login (IP + account). The in-memory limiter is suitable for a single Node instance; use Redis or a shared table for multi-instance deployments. Account lockout is persisted in MySQL.
+- **Rate limiting:** inquiry (5 / 10 min / IP), review (3 / hour / IP), login (IP + account). The in-memory limiter is suitable for a single Node instance; use Redis or a shared table for multi-instance deployments. Account lockout is persisted in the database (and therefore resets with the ephemeral demo database).
 - **Spam controls:** honeypot field, signed minimum-time form token, optional Cloudflare Turnstile.
 - **IP handling:** raw IPs are not logged or stored. A daily-keyed HMAC is used only as an in-memory rate-limit key.
 
@@ -296,7 +264,7 @@ Update the single `PRICE_ITEMS` array to change prices everywhere. The out-of-ho
 
 ## Data model
 
-Prisma models map to these MySQL tables:
+Prisma models map to these SQLite tables (SQLite stores enum-like fields as text; the app coerces them back to typed values):
 
 - `admin_users` — email, scrypt password hash, name, role, failed attempts, lockout, created date.
 - `services` — keyword slug, title, category, summary, description, SEO fields, image, active flag, sort order, updated date.
@@ -306,7 +274,11 @@ Prisma models map to these MySQL tables:
 
 The Prisma schema is at `prisma/schema.prisma`; the seed is at `prisma/seed.ts`.
 
+> **Ephemeral data warning:** in the default demo mode the database exists only for the lifetime of the Node process. Inquiries, submitted reviews, admin edits and lockouts are lost on restart or redeploy. Treat it as a demo, not a system of record. Set `IS247_PERSISTENT_DB=true` with a durable `DATABASE_URL` before collecting real customer data.
+
 ### Useful SQL
+
+These statements work against the SQLite database (for example with `npx prisma studio` or the `sqlite3` CLI):
 
 ```sql
 -- Count live services
@@ -346,37 +318,60 @@ curl http://localhost:3000/sitemap.xml
 
 ## Production deployment
 
-1. Provision MySQL 8 and create the database/user with `caching_sha2_password`.
-2. Set all production environment variables (`NEXT_PUBLIC_SITE_URL=https://instantservices247.co.uk`).
-3. Install dependencies with `npm ci`.
-4. Run `npm run db:deploy` to apply the committed migration.
-5. Run `npm run db:seed` once to create the admin account and initial content, or import existing data.
-6. Run `npm run build`.
-7. Start with `npm run start` behind HTTPS and a trusted reverse proxy.
-8. Set `TRUST_PROXY=true` only if the proxy overwrites `X-Forwarded-For`.
-9. Confirm `/admin` returns 404 when signed out, `robots.txt` does not reveal the login path, and security headers are present.
-10. Change the default admin password and consider a custom `ADMIN_LOGIN_PATH`.
+The default configuration needs **no database service**, so it can run on a free Node host. The trade-off is that all writes are ephemeral.
 
-If you deploy to a platform with ephemeral instances, replace the in-memory rate limiter with Redis or a database-backed limiter before relying on per-IP limits.
+### Free demo deployment (ephemeral database)
+
+1. Push the repository to your Git host and import it into a Node host (Vercel, Render, Railway, Fly.io or similar).
+2. Set the production environment variables:
+   - `NEXT_PUBLIC_SITE_URL=https://instantservices247.co.uk`
+   - `SESSION_SECRET` and `FORM_TOKEN_SECRET` (independent, 48-byte random values)
+   - `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD`
+   - Leave `IS247_PERSISTENT_DB` unset or `false`.
+3. Install with `npm ci` and build with `npm run build`.
+4. Start with `npm run start`. The first request creates and seeds the temporary SQLite database automatically.
+5. Set `TRUST_PROXY=true` only if the proxy overwrites `X-Forwarded-For`; otherwise leave it `false`.
+6. Confirm `/admin` returns 404 when signed out, `robots.txt` does not reveal the login path, and security headers are present.
+7. Change the default admin password and consider a custom `ADMIN_LOGIN_PATH`.
+
+> Free hosts often run several instances or recycle them. Each instance gets its own temporary database, so inquiries and admin edits may appear and then vanish. This is acceptable for a demo but **not** for live customer inquiries.
+
+### Persistent deployment (real inquiries)
+
+To keep data, provide a durable `DATABASE_URL` (a hosted Postgres/MySQL database or a mounted volume for SQLite) and set `IS247_PERSISTENT_DB=true`, then run the migration and seed once:
+
+```bash
+npm run db:deploy
+npm run db:seed
+```
+
+If you also deploy to a platform with ephemeral instances, replace the in-memory rate limiter with Redis or a database-backed limiter before relying on per-IP limits.
 
 ---
 
 ## Troubleshooting
 
-### `Unknown authentication plugin: sha256_password`
-
-The MySQL account uses a legacy auth plugin. Recreate/alter the app user with `caching_sha2_password` (see above).
-
 ### `P1001: Can't reach database server`
 
-- Check MySQL is running.
-- Confirm the host/port in `DATABASE_URL`.
-- Confirm the database user can connect from the app host.
-- Do not use the MySQL `root` account for the app.
+- Check that `DATABASE_URL` points at a reachable SQLite file or hosted database.
+- In ephemeral mode this should never happen; if it does, confirm `IS247_PERSISTENT_DB` is not set to `true` with a bad URL.
+- For a hosted database, confirm the host, port and credentials and that the app host is allow-listed.
+
+### `PrismaClientInitializationError` or "no such table"
+
+The runtime bootstrap creates tables automatically. If it fails:
+
+- Confirm the process can write to the temporary directory.
+- Check the server logs for the bootstrap error.
+- For persistent mode run `npm run db:push` (development) or `npm run db:deploy` (production) once.
+
+### Data disappears after a restart
+
+Expected in the default demo mode. Set `IS247_PERSISTENT_DB=true` and a durable `DATABASE_URL` if you need data to survive.
 
 ### Public site works but the admin says the database is unavailable
 
-The public marketing pages deliberately fall back to static service/review data when MySQL is down. The admin pages cannot. Fix the database connection, then reload the admin page.
+The public marketing pages deliberately fall back to static service/review data when the database is unavailable. The admin pages cannot. Fix the database connection, then reload the admin page.
 
 ### The admin login path returns 404
 
@@ -408,7 +403,7 @@ This updates the owner password hash. It signs out existing sessions only if you
 
 ```text
 prisma/
-  schema.prisma                 MySQL models and enums
+  schema.prisma                 SQLite models (string enum fields)
   seed.ts                       Owner, services, reviews and settings
   migrations/                   Initial SQL migration
 public/images/                  Brand and service imagery (clean kebab-case names)
