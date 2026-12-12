@@ -56,7 +56,7 @@ export async function SiteHeader() {
         </div>
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-brand-900/10 bg-cream/95 backdrop-blur supports-[backdrop-filter]:bg-cream/85">
+      <header className="sticky top-0 z-40 border-b border-brand-900/10 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90">
         <div className="container-shell flex h-[4.6rem] items-center justify-between gap-4 sm:h-20">
           <Logo priority />
 

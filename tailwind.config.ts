@@ -44,12 +44,12 @@ const config: Config = {
         ],
       },
       boxShadow: {
-        card: "0 18px 50px -24px rgba(6, 42, 24, 0.35)",
-        lift: "0 24px 60px -20px rgba(6, 42, 24, 0.45)",
+        card: "0 18px 50px -24px rgba(0, 20, 54, 0.28)",
+        lift: "0 24px 60px -20px rgba(0, 20, 54, 0.38)",
       },
       backgroundImage: {
         "hero-grid":
-          "radial-gradient(circle at 1px 1px, rgba(16,110,60,0.16) 1px, transparent 0)",
+          "radial-gradient(circle at 1px 1px, rgba(0, 40, 104, 0.14) 1px, transparent 0)",
       },
       maxWidth: {
         shell: "76rem",

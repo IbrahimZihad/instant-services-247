@@ -101,7 +101,7 @@
   }
 
   .btn-signal {
-    @apply btn bg-signal text-brand-950 shadow-lg shadow-brand-950/10 hover:bg-yellow-300 active:translate-y-px;
+    @apply btn bg-signal text-brand-950 shadow-lg shadow-brand-950/10 hover:bg-gold active:translate-y-px;
   }
 
   .btn-outline {
@@ -203,10 +203,10 @@
   }
 
   .bg-hero {
-    background-color: #f4f9f1;
+    background-color: #f3f7fd;
     background-image:
-      radial-gradient(circle at 1px 1px, rgba(16, 110, 60, 0.13) 1px, transparent 0),
-      radial-gradient(ellipse at 85% 20%, rgba(34, 168, 93, 0.12), transparent 55%);
+      radial-gradient(circle at 1px 1px, rgba(0, 40, 104, 0.12) 1px, transparent 0),
+      radial-gradient(ellipse at 85% 20%, rgba(248, 90, 0, 0.10), transparent 55%);
     background-size: 22px 22px, 100% 100%;
   }
 
