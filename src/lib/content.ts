@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
+import { toServiceCategory } from "@/lib/types";
 import { SERVICES, type ServiceSeed } from "@/data/services";
 import { APPROVED_REVIEWS, type ReviewSeed } from "@/data/reviews";
 import {
@@ -75,7 +76,10 @@ export const getActiveServices = cache(async (): Promise<PublicService[]> => {
     }),
   );
   if (!result.ok) return FALLBACK_SERVICES;
-  return result.data;
+  return result.data.map((service) => ({
+    ...service,
+    category: toServiceCategory(service.category),
+  }));
 });
 
 export const getServiceBySlug = cache(
@@ -86,7 +90,11 @@ export const getServiceBySlug = cache(
     // Only use static data when MySQL is unreachable. If the database answered
     // and this service is hidden or deleted, the page must 404 rather than
     // resurrect content an operator deliberately took offline.
-    if (result.ok) return result.data;
+    if (result.ok) {
+      return result.data
+        ? { ...result.data, category: toServiceCategory(result.data.category) }
+        : null;
+    }
     return FALLBACK_SERVICES.find((service) => service.slug === slug) ?? null;
   },
 );
@@ -101,7 +109,13 @@ export async function getAllServicesForAdmin(): Promise<{
     }),
   );
   return result.ok
-    ? { services: result.data, dbAvailable: true }
+    ? {
+        services: result.data.map((service) => ({
+          ...service,
+          category: toServiceCategory(service.category),
+        })),
+        dbAvailable: true,
+      }
     : { services: [], dbAvailable: false };
 }
 

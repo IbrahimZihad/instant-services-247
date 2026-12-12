@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { safeAdminQuery } from "@/lib/admin-data";
+import { toServiceCategory } from "@/lib/types";
 import { getCsrfToken } from "@/lib/security/session";
 import { adminApiPath } from "@/lib/security/admin-path";
 import { AdminPageHeader, DbNotice } from "@/components/admin/ui";
@@ -21,6 +22,7 @@ export default async function AdminServicesPage() {
 
   const services = result.data.map((service) => ({
     ...service,
+    category: toServiceCategory(service.category),
     updatedAt: service.updatedAt.toISOString(),
   }));
 

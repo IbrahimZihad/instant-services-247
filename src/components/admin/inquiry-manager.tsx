@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { InquiryStatus } from "@prisma/client";
+import type { InquiryStatus } from "@/lib/types";
 import {
   PhoneIcon,
   TrashIcon,

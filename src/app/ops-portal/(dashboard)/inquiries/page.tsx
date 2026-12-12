@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { safeAdminQuery } from "@/lib/admin-data";
+import { toInquiryStatus } from "@/lib/types";
 import { getCsrfToken } from "@/lib/security/session";
 import { adminApiPath } from "@/lib/security/admin-path";
 import { AdminPageHeader, DbNotice } from "@/components/admin/ui";
@@ -41,6 +42,7 @@ export default async function InquiriesPage({
 
   const inquiries = result.data.map((inquiry) => ({
     ...inquiry,
+    status: toInquiryStatus(inquiry.status),
     privacyAcceptedAt: inquiry.privacyAcceptedAt.toISOString(),
     createdAt: inquiry.createdAt.toISOString(),
   }));

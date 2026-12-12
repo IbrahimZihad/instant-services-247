@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { InquiryStatus } from "@prisma/client";
+import type { InquiryStatus } from "@/lib/types";
 import { AlertIcon } from "@/components/ui/icons";
 
 export function AdminPageHeader({

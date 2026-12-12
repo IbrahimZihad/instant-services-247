@@ -1,24 +1,78 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { bootstrapDatabase } from "@/lib/db-bootstrap";
+
+/**
+ * Ephemeral demo database.
+ *
+ * Each server process gets a throw-away SQLite file in the operating system's
+ * temp directory. It is created and seeded on first use, so the site works on
+ * free hosting with no database service, account or payment method. Data is
+ * intentionally not durable: inquiries, reviews and admin edits reset whenever
+ * the process restarts.
+ *
+ * Set IS247_PERSISTENT_DB=true to use the DATABASE_URL from .env instead (for
+ * example when running locally and you want changes to survive a restart).
+ */
+function configureDatabaseUrl() {
+  if (process.env.IS247_PERSISTENT_DB === "true") return;
+  const directory = path.join(os.tmpdir(), "instant-services-247");
+  fs.mkdirSync(directory, { recursive: true });
+  const file = path.join(
+    directory,
+    `demo-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.db`,
+  );
+  process.env.DATABASE_URL = `file:${file.replace(/\\/g, "/")}`;
+}
+
+configureDatabaseUrl();
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
+  prisma?: PrismaClient;
+  bootstrap?: Promise<void>;
 };
 
-export const prisma =
+const base =
   globalForPrisma.prisma ??
   new PrismaClient({
-    // Keep builds and the marketing site quiet when MySQL is unreachable.
-    // Set PRISMA_LOG=1 locally when you need Prisma's statement-level errors.
+    // Keep builds and the marketing site quiet when the demo database has not
+    // been prepared yet. Set PRISMA_LOG=1 locally for statement-level errors.
     log: process.env.PRISMA_LOG === "1" ? ["warn", "error"] : [],
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = base;
+}
+
+function ensureDatabase(): Promise<void> {
+  if (!globalForPrisma.bootstrap) {
+    globalForPrisma.bootstrap = bootstrapDatabase(base).catch((error) => {
+      // Allow a later request to retry after a transient failure.
+      globalForPrisma.bootstrap = undefined;
+      throw error;
+    });
+  }
+  return globalForPrisma.bootstrap;
 }
 
 /**
- * Keep the marketing site online if MySQL is briefly unavailable. We log only a
- * non-identifying message — never query parameters or customer data.
+ * Every query waits for the schema and seed data on first use. The promise is
+ * cached per process, so the DDL runs exactly once.
+ */
+export const prisma = base.$extends({
+  query: {
+    async $allOperations({ args, query }) {
+      await ensureDatabase();
+      return query(args);
+    },
+  },
+});
+
+/**
+ * Keep the marketing site online if the database is briefly unavailable. We log
+ * only a non-identifying message — never query parameters or customer data.
  */
 export async function safeQuery<T>(
   operation: () => Promise<T>,

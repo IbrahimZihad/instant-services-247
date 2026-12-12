@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { formatDateTime, safeAdminQuery } from "@/lib/admin-data";
+import { toInquiryStatus } from "@/lib/types";
 import {
   AdminPageHeader,
   DbNotice,
@@ -181,7 +182,7 @@ export default async function OverviewPage() {
                         {inquiry.postcodeOrArea}
                       </td>
                       <td className="px-3 py-3">
-                        <StatusBadge status={inquiry.status} />
+                        <StatusBadge status={toInquiryStatus(inquiry.status)} />
                       </td>
                       <td className="px-5 py-3 text-xs text-slate-500">
                         {formatDateTime(inquiry.createdAt)}
