@@ -27,7 +27,9 @@ yarn-error.log*
 # local env files
 .env
 .env*.local
+.env.render
 !.env.example
+!.env.render.example
 
 # vercel
 .vercel

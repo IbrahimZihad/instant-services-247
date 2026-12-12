@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: instant-services-247
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      # Node version used for build and runtime.
+      - key: NODE_VERSION
+        value: 22.15.0
+      - key: NODE_ENV
+        value: production
+
+      # Ephemeral SQLite demo database. Data resets on every restart/redeploy.
+      - key: IS247_PERSISTENT_DB
+        value: "false"
+
+      # Render terminates TLS and sets X-Forwarded-For, so trust the proxy.
+      - key: TRUST_PROXY
+        value: "true"
+
+      # Public origin used for canonical URLs, sitemap, robots and Secure cookies.
+      # Change this to the *.onrender.com URL if the custom domain is not attached.
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://instantservices247.co.uk
+
+      # Auth and hidden operations portal.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FORM_TOKEN_SECRET
+        generateValue: true
+      - key: SESSION_TTL_HOURS
+        value: "8"
+      - key: ADMIN_LOGIN_PATH
+        value: /ops-portal/login
+      - key: ADMIN_API_PREFIX
+        value: x9-ops
+      - key: ADMIN_EMAIL
+        value: ops@instantservices247.co.uk
+      - key: ADMIN_NAME
+        value: Instant Services 247 Operations
+      # Render prompts for this when the Blueprint is created. Use 12+ characters.
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # Optional Cloudflare Turnstile. Leave empty to disable.
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        value: ""
+      - key: TURNSTILE_SECRET_KEY
+        value: ""
